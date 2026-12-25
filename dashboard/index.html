@@ -4,14 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#123d35" />
-    <title>AquaSense · Fish monitoring</title>
+    <title>Jeyjis AquaMonitor · Fish monitoring</title>
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="devices.css" />
+    <link rel="icon" type="image/png" href="images/logo.png" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
   </head>
   <body>
     <main>
       <header>
-        <a class="brand" href="#overview" aria-label="AquaSense dashboard"><span class="brand-icon" aria-hidden="true">≈</span> AquaSense</a>
+       <a class="brand" href="#overview" aria-label="Jeyjis AquaMonitor dashboard"><img class="brand-logo" src="images/logo.png" alt="logo" /> Jeyjis AquaMonitor</a>
         <div class="header-meta">
           <span id="clock"></span>
           <span class="badge" id="connection-status">Starting</span>
@@ -23,11 +25,12 @@
 
       <section class="auth-gate" id="auth-gate" aria-labelledby="auth-title">
         <div class="auth-card">
-          <h1 id="auth-title">Sign in to AquaSense</h1>
+          <h1 id="auth-title">Sign in to Jeyjis AquaMonitor</h1>
           <p class="muted">Each account sees only the devices paired to it.</p>
           <form id="auth-form" class="auth-form">
             <label>Email<input id="auth-email" type="email" autocomplete="email" required /></label>
-            <label>Password<input id="auth-password" type="password" autocomplete="current-password" minlength="6" required /></label>
+           <label>Password<span class="password-field"><input id="auth-password" type="password" autocomplete="current-password" minlength="6" aria-label="Password" required />
+          <button type="button" id="toggle-password" aria-label="Show password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span></label>
             <div class="auth-actions">
               <button type="submit" id="sign-in">Sign in</button>
               <button type="button" class="secondary" id="create-account">Create account</button>
@@ -106,6 +109,28 @@
           <div id="alerts"></div>
           <div id="events"></div>
         </section>
+          <!-- FOOD LEVEL-->
+                <section class="panel" id="supplies">
+          <div class="section-heading">
+            <h2>Food and solution bottle</h2>
+            <button type="button" class="secondary" id="enable-push">Enable notifications</button>
+          </div>
+          <div class="supply">
+            <div class="section-heading"><strong>Food level (estimate)</strong><span class="state" id="food-level"></span></div>
+            <input type="range" id="food-range" min="0" max="100" step="0.5" aria-label="Food bottle level" />
+            <div class="range-labels" aria-hidden="true"><span>Low</span><span>Decent</span><span>High</span></div>
+            <p class="muted">After refilling, slide to the new level.</p>
+          </div>
+          <div class="section-heading supply">
+            <div><strong>Solution bottle</strong><br /><span class="state" id="solution-state"></span></div>
+            <button type="button" id="refill-solution">Refill</button>
+          </div>
+          <dialog id="confirm-dialog">
+            <p id="confirm-text"></p>
+            <form method="dialog"><button value="yes">Yes</button><button value="no" class="secondary">No</button></form>
+          </dialog>
+        </section>
+      <!-- /// -->
 
         <section class="panel" id="components">
           <div class="section-heading"><h2>Device status</h2></div>
@@ -122,7 +147,7 @@
           <button type="button" class="secondary" id="unlink-device" hidden>Unlink this device</button>
         </section>
 
-        <footer><span>AquaSense</span><span>IoT monitoring prototype</span></footer>
+       <footer><span>Jeyjis AquaMonitor</span><span>IoT monitoring prototype</span></footer>
       </section>
     </main>
     <div id="toast" role="status" hidden></div>

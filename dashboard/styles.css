@@ -38,6 +38,7 @@ body {
   font-size: 29px;
   vertical-align: middle;
 }
+.brand-logo { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 8px; }
 .tank-dot {
   display: inline-block;
   width: 7px;
@@ -849,4 +850,51 @@ select:focus-visible {
   .hardware-grid {
     grid-template-columns: 1fr;
   }
+}
+/* Food and solution bottle */
+.supply { border-top: 1px solid var(--line); padding-top: 16px; }
+#food-range { width: 100%; padding: 0; border: 0; accent-color: var(--green); }
+.range-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+dialog { border: 1px solid var(--line); border-radius: 10px; padding: 22px; color: var(--ink); max-width: 340px; }
+dialog::backdrop { background: #0006; }
+
+/* ---------- Jeyjis AquaMonitor restyle (overrides the rules above) ---------- */
+:root { --bg: #f1f9f9; --ink: #0f2137; --muted: #54696d; --green: #0f766e; --line: #d9e8e7; --amber: #92631e; }
+body, button, input, select { font-family: Inter, "Segoe UI", Arial, sans-serif; }
+body { font-size: 15px; }
+h1, .setup-card h1, .auth-card h1 { font-size: 32px; font-weight: 700; margin-bottom: 8px; }
+h2 { font-size: 18px; }
+.muted, label, .notice, .alert, .event-row, .schedule-row small, .summary-grid span, .summary-grid small,
+.hardware-item strong, .hardware-item small, .metric-top, .metric-foot, .sensor-source, .badge,
+.event-row time, .connection-detail, .connection-detail strong, .prototype-card small, footer, header { font-size: 12px; }
+.value { font-size: 40px; font-weight: 700; }
+.brand-icon, .badge { background: var(--green); color: #fff; }
+.page-heading { margin: 32px 0 16px; }
+.summary-grid, .metrics, .hardware-grid { gap: 16px; }
+.summary-grid { margin-bottom: 32px; }
+.summary-grid article { border-left-color: var(--green); }
+.panel, .metric, .auth-card, .setup-card { border-radius: 16px; box-shadow: 0 4px 16px #0f21370d; }
+.panel, .metric { padding: 24px; }
+.panel { margin: 24px 0; }
+button, button.sign-out, .schedule-row button, .header-meta select, input, select { min-height: 40px; border-radius: 8px; }
+button { display: inline-flex; align-items: center; justify-content: center; padding: 8px 16px; }
+button.secondary { background: #e3f2f0; }
+.header-meta { gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.auth-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.password-field { display: block; position: relative; margin-top: 8px; }
+.password-field input { display: block; width: 100%; margin: 0; padding-right: 48px; }
+.password-field button { position: absolute; right: 4px; top: 0; bottom: 0; margin: auto 0; height: 40px; width: 40px; padding: 0; background: none; color: var(--muted); }
+#toggle-password:not(.showing) .slash { display: none; }
+dialog { position: fixed; inset: 0; margin: auto; width: min(340px, calc(100% - 32px)); height: fit-content; border: 1px solid var(--line); border-radius: 16px; padding: 24px; text-align: center; }
+dialog form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 0; }
+#auth-title { font-size: clamp(18px, 5.4vw, 28px); white-space: nowrap; }
+.auth-actions { margin-top: 24px; }
+#auth-message { text-align: center; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline-color: var(--green); }
+@media (max-width: 760px) {
+  header { height: auto; min-height: 64px; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
+  .brand { font-size: 18px; }
+  h1, .setup-card h1, .auth-card h1 { font-size: 26px; }
+  .panel, .metric { padding: 16px; }
+  .summary-grid { grid-template-columns: 1fr; }
 }

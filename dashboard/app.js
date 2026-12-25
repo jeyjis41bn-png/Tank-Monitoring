@@ -19,7 +19,7 @@ const HARDWARE = [
   ["keypad", "4×4 keypad", "Local schedule input"],
 ];
 
-const empty = () => ({ sensorData: {}, alerts: {}, schedules: {}, events: {}, hardwareStatus: {} });
+const empty = () => ({ sensorData: {}, alerts: {}, schedules: {}, events: {}, hardwareStatus: {}, food: {} });
 let state = empty();
 let mode = "none"; // none | mock | live
 let filter = "all";
@@ -28,6 +28,10 @@ let connected = false, pending = false, serverOffset = 0;
 const STALE_MS = 10000;  // no update for this long = device offline
 let deviceId = null, selectAfter = null, devices = {};
 let userUnsubs = [], deviceUnsubs = [];
+const GRAMS_PER_FEED = 0.5; // placeholder for 10 mollies: weigh one servo drop (same value in functions/index.js)
+const LOW_GRAMS = 20;       // bottle holds 100 g (placeholder); also in functions/index.js
+const VAPID_KEY = "PASTE_YOUR_WEB_PUSH_KEY"; // Console > Project settings > Cloud Messaging
+let drySince = null, shownGrams, notified = "", lastFed = "";
 
 const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -78,6 +82,7 @@ function render() {
   renderHardware();
   renderSchedules();
   renderActivity();
+  renderSupplies();
   $("connection-status").textContent =
     mode === "mock" ? "● Proto mock" : !connected ? "○ No connection" : stale() ? "○ Device offline" : "● Device online";
   if (mode !== "none") setNotice();
@@ -93,7 +98,8 @@ function renderSummary() {
     ? `${next.tomorrow ? "Tomorrow" : "Today"} · in ${Math.floor(next.wait / 3600)}h ${Math.floor((next.wait % 3600) / 60)}m ${next.wait % 60}s`
     : "Add or enable a daily feeding time";
   $("schedule-count").textContent = `${active.length} active ${active.length === 1 ? "time" : "times"}`;
-  const attention =
+   const attention =
+    supplyAlerts().length > 0 ||
     Object.values(state.alerts).some((v) => !OK.includes(v)) ||
     ["ph", "temperature"].some((k) => ["danger", "warning"].includes(status(k, state.sensorData[k])[0]));
   $("tank-condition").textContent = unavailable() ? "Waiting for fresh data" : attention ? "Needs attention" : "Readings in range";
@@ -140,8 +146,9 @@ function renderSchedules() {
 function renderActivity() {
   const alerts = Object.entries(state.alerts).filter(([, v]) => typeof v === "string" && !OK.includes(v));
   $("alerts").innerHTML =
-    (!stale() && !alerts.length ? '<div class="alert good">No active alerts.</div>' : "") +
+    (!stale() && !alerts.length && !supplyAlerts().length ? '<div class="alert good">No active alerts.</div>' : "") +
     (stale() ? '<div class="alert">Waiting for fresh sensor data. The readings shown may be out of date.</div>' : "") +
+    supplyAlerts().map((text) => `<div class="alert danger">${text}</div>`).join("") +
     alerts.map(([k, v]) => `<div class="alert">${esc(k.replace(/Status$/, "").replace(/([A-Z])/g, " $1"))}: ${esc(v)}</div>`).join("");
 
   const events = Object.values(state.events)
@@ -153,7 +160,95 @@ function renderActivity() {
         <span>${esc(e.message)}</span><time>${esc(formatDate(e.timestamp))}</time></div>`).join("")
     : '<p class="muted">No activity in this category yet.</p>';
 }
+/* ---------- Food and solution bottle ---------- */
 
+const foodLevel = () => {
+  const g = state.food.grams;
+  return !num(g) ? "" : g <= LOW_GRAMS ? "Low" : g <= 60 ? "Decent" : "High";
+};
+const supplyAlerts = () =>
+  [
+    foodLevel() === "Low" && "Food level is low. Please refill the food bottle.",
+    drySince !== null && Date.now() - drySince >= 10000 && "Solution bottle is dry. Please refill it.",
+  ].filter(Boolean);
+
+function renderSupplies() {
+  const level = foodLevel();
+  const grams = num(state.food.grams) ? state.food.grams : 0;
+  if (grams !== shownGrams) $("food-range").value = shownGrams = grams; // don't fight a drag
+  $("food-range").setAttribute("aria-valuetext", level || "Not set");
+  $("food-range").disabled = !reachable();
+  $("food-level").textContent = level || "Not set yet";
+  $("food-level").className = "state " + (level === "Low" ? "warning" : level ? "" : "offline");
+
+  const water = unavailable() ? null : state.sensorData.waterLevel;
+  $("solution-state").textContent = water === "DRY" ? "Dry: refill needed" : water === "WET" ? "Has solution" : "No fresh data";
+  $("solution-state").className = "state " + (water === "DRY" ? "danger" : water === "WET" ? "" : "offline");
+
+  const text = supplyAlerts().join(" ");
+  if (mode === "mock" && text && text !== notified) toast("Push notification (preview): " + text);
+  notified = text;
+}
+
+function ask(question) {
+  const dialog = $("confirm-dialog");
+  $("confirm-text").textContent = question;
+  dialog.returnValue = ""; // so Esc counts as No
+  dialog.showModal();
+  return new Promise((done) => dialog.addEventListener("close", () => done(dialog.returnValue === "yes"), { once: true }));
+}
+
+$("food-range").addEventListener("change", async () => {
+  const grams = Number($("food-range").value);
+  const path = base() + "food";
+  if (await ask("Are you sure you refilled the food bottle?")) {
+    try {
+      if (mode === "mock") state.food = { grams };
+      else await api.set(api.ref(db, path), { grams });
+    } catch (error) {
+      toast("Could not save food level: " + error.message);
+    }
+  }
+  shownGrams = undefined; // redraw the saved level
+  render();
+});
+
+$("refill-solution").addEventListener("click", async () => {
+  if (!(await ask("Are you sure you refilled the solution bottle?"))) return;
+  if (mode === "mock") {
+    state.sensorData.waterLevel = "WET";
+    drySince = null;
+  } else if (unavailable() || state.sensorData.waterLevel !== "WET") {
+    return toast("The sensor does not read wet yet. Check the bottle and the device.");
+  }
+  render();
+  toast("Solution bottle refilled.");
+});
+
+$("enable-push").addEventListener("click", async () => {
+  if (mode === "mock") return toast("Proto preview: notifications appear here as pop-up messages.");
+  try {
+    if ((await Notification.requestPermission()) !== "granted") return toast("Notifications are blocked in this browser.");
+    const fcm = await import("https://www.gstatic.com/firebasejs/12.0.0/firebase-messaging.js");
+    await navigator.serviceWorker.register("firebase-messaging-sw.js");
+    const token = await fcm.getToken(fcm.getMessaging(), { vapidKey: VAPID_KEY, serviceWorkerRegistration: await navigator.serviceWorker.ready });
+    await api.set(api.ref(db, `users/${user.uid}/fcmTokens/${token}`), true);
+    localStorage.setItem("aquasense.fcm", token);
+    toast("Notifications enabled.");
+  } catch (error) {
+    toast("Could not enable notifications: " + error.message);
+  }
+});
+
+function mockFeed() {
+  const now = Math.floor(phTime().seconds / 60);
+  const key = new Date().toDateString() + now;
+  if (key === lastFed || !Object.values(state.schedules).some((s) => s.enabled && minutes(s.time) === now)) return;
+  lastFed = key;
+  state.food.grams = Math.max(0, state.food.grams - GRAMS_PER_FEED);
+  state.events[key] = { type: "feed", message: "Scheduled feeding (preview)", timestamp: Date.now() };
+  render();
+}
 function renderDevices() {
   const ids = Object.keys(devices);
   $("device-select").hidden = !ids.length || mode === "mock";
@@ -266,13 +361,18 @@ function watchDevice(id) {
   unwatchDevice();
   deviceId = id;
   mode = "live";
-  state = empty();
+   state = empty();
+  drySince = null;
   try { localStorage.setItem("aquasense.device." + user.uid, id); } catch { /* optional */ }
-  for (const path of ["sensorData", "alerts", "schedules", "hardwareStatus"])
+  for (const path of ["sensorData", "alerts", "schedules", "hardwareStatus", "food"])
     deviceUnsubs.push(api.onValue(api.ref(db, base() + path), (s) => {
       const v = s.val() || {};
       // Ignore a momentary update that lacks the timestamp; keep the last known one.
       if (path === "sensorData" && v.lastUpdated === undefined && state.sensorData.lastUpdated !== undefined) v.lastUpdated = state.sensorData.lastUpdated;
+            if (path === "sensorData") {
+        if (v.waterLevel !== "DRY") drySince = null;
+        else if (drySince === null) { drySince = Date.now(); setTimeout(render, 10000); }
+      }
       state[path] = v;
       render();
     }, (e) => toast(`${path}: ${e.message}`)));
@@ -298,12 +398,15 @@ function startMock() {
   try { saved = JSON.parse(localStorage.getItem(MOCK_KEY)); } catch { /* optional */ }
   const valid = saved && typeof saved === "object" && Object.values(saved).every((s) => s && minutes(s.time) < 1440 && typeof s.enabled === "boolean");
   state = {
-    sensorData: { ph: 7.2, temperature: 28.5, turbidity: 120, lastUpdated: Date.now() },
+       sensorData: { ph: 7.2, temperature: 28.5, turbidity: 120, waterLevel: "DRY", lastUpdated: Date.now() },
+    food: { grams: 20.5 }, // one feeding away from Low, to demo the alert
     alerts: {},
     hardwareStatus: { controller: "Online", feeder: "Working", rtc: "Online", wifi: "Connected", lcd: "Online", keypad: "Online" },
     schedules: valid ? saved : { m1: { time: "08:00 AM", enabled: true, source: "dashboard" }, m2: { time: "05:00 PM", enabled: true, source: "keypad" } },
     events: { m: { type: "system", message: "Proto mock connected", timestamp: Date.now() } },
   };
+    drySince = 0; // show the dry warning at once in the preview
+  notified = "";
   resetForm();
   show("dash");
   setNotice();
@@ -379,6 +482,10 @@ async function authenticate(kind) {
 $("auth-form").addEventListener("submit", (e) => { e.preventDefault(); authenticate("sign-in"); });
 $("create-account").addEventListener("click", () => authenticate("create"));
 $("sign-out").addEventListener("click", async () => {
+   try {
+    const token = localStorage.getItem("aquasense.fcm"); // stop pushes to this browser
+    if (token) await api.remove(api.ref(db, `users/${user.uid}/fcmTokens/${token}`));
+  } catch { /* sign out anyway */ }
   try { await authApi.signOut(auth); } catch { toast("Could not sign out. Try again."); }
 });
 
@@ -450,6 +557,15 @@ async function start() {
   }
 }
 
+/* ---------- Show / hide password ---------- */
+
+$("toggle-password").addEventListener("click", () => {
+  const show = $("auth-password").type === "password";
+  $("auth-password").type = show ? "text" : "password";
+  $("toggle-password").classList.toggle("showing", show);
+  $("toggle-password").setAttribute("aria-label", show ? "Hide password" : "Show password");
+});
+
 /* ---------- Clock ---------- */
 
 function tick() {
@@ -460,7 +576,10 @@ function tick() {
 let wasStale = null;
 setInterval(() => {
   $("clock").textContent = formatDate(Date.now());
-  if (mode === "mock") state.sensorData.lastUpdated = Date.now();
+   if (mode === "mock") {
+    state.sensorData.lastUpdated = Date.now();
+    mockFeed();
+  }
   const st = stale();
   if (st !== wasStale) { wasStale = st; render(); } else renderSummary();
 }, 1000);
@@ -470,3 +589,4 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) tick
 resetForm();
 tick();
 start();
+
