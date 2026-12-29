@@ -6,9 +6,9 @@ const OK = ["Normal", "Working", "Online", "Connected"];
 const MOCK_KEY = "aquasense.mock.schedules.v2";
 const RANGES = { ph: [6, 6.5, 8.5, 9], temperature: [22, 24, 30, 32] };
 const METRICS = [
-  ["ph", "pH level", "", "6.5–8.5 reference", "◉", "pH sensor + module"],
-  ["temperature", "Water temperature", "°C", "24–30 °C reference", "♧", "DS18B20 waterproof sensor"],
-  ["turbidity", "Turbidity", "NTU", "0-25 Reference reading", "≋", "Turbidity sensor module"],
+  ["ph", "pH level", "", "6.5–8.5 reference", "💧", "pH sensor + module"],
+  ["temperature", "Water temperature", "°C", "24–30 °C reference", "🌡️", "DS18B20 waterproof sensor"],
+  ["turbidity", "Turbidity", "NTU", "0-25 reference", "☁️", "Turbidity sensor module"],
 ];
 const HARDWARE = [
   ["controller", "ESP32 Dev Board", "Main controller"],
