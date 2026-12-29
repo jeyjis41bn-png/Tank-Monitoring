@@ -64,7 +64,7 @@
       <section id="overview" hidden>
         <div class="page-heading">
           <div>
-            <h1>Your tank, at a glance.</h1>
+            <h1>Aquarium Dashboard</h1>
             <p class="muted">Water quality and feeding for <strong id="device-name">—</strong>.</p>
           </div>
         </div>
@@ -113,17 +113,20 @@
                 <section class="panel" id="supplies">
           <div class="section-heading">
             <h2>Food and solution bottle</h2>
-            <button type="button" class="secondary" id="enable-push">Enable notifications</button>
           </div>
-          <div class="supply">
-            <div class="section-heading"><strong>Food level (estimate)</strong><span class="state" id="food-level"></span></div>
-            <input type="range" id="food-range" min="0" max="100" step="0.5" aria-label="Food bottle level" />
-            <div class="range-labels" aria-hidden="true"><span>Low</span><span>Decent</span><span>High</span></div>
-            <p class="muted">After refilling, slide to the new level.</p>
-          </div>
-          <div class="section-heading supply">
-            <div><strong>Solution bottle</strong><br /><span class="state" id="solution-state"></span></div>
-            <button type="button" id="refill-solution">Refill</button>
+          <div class="bottles">
+            <div class="supply">
+              <div class="section-heading"><strong>Food level (estimate)</strong><span class="state" id="food-level"></span></div>
+              <input type="range" id="food-range" min="0" max="20" step="0.05" aria-label="Food level" />
+              <div class="range-labels" aria-hidden="true"><span>Low</span><span>Decent</span><span>High</span></div>
+              <p class="muted">After refilling, slide to the new level.</p>
+            </div>
+            <div class="supply">
+              <div class="section-heading"><strong>Solution level (estimate)</strong><span class="state" id="solution-level"></span></div>
+              <input type="range" id="solution-range" min="0" max="300" step="0.01" aria-label="Solution level" />
+              <div class="range-labels" aria-hidden="true"><span>Low</span><span>Decent</span><span>High</span></div>
+              <p class="muted">After refilling, slide to the new level.</p>
+            </div>
           </div>
           <dialog id="confirm-dialog">
             <p id="confirm-text"></p>

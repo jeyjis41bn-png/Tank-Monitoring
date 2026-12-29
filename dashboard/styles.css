@@ -853,10 +853,14 @@ select:focus-visible {
 }
 /* Food and solution bottle */
 .supply { border-top: 1px solid var(--line); padding-top: 16px; }
-#food-range { width: 100%; padding: 0; border: 0; accent-color: var(--green); }
+#food-range, #solution-range { width: 100%; padding: 0; border: 0; accent-color: var(--green); }
 .range-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
 dialog { border: 1px solid var(--line); border-radius: 10px; padding: 22px; color: var(--ink); max-width: 340px; }
 dialog::backdrop { background: #0006; }
+
+.bottles { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.bottles .supply { margin: 0; }
+@media (max-width: 760px) { .bottles { grid-template-columns: 1fr; } }
 
 /* ---------- Jeyjis AquaMonitor restyle (overrides the rules above) ---------- */
 :root { --bg: #f1f9f9; --ink: #0f2137; --muted: #54696d; --green: #0f766e; --line: #d9e8e7; --amber: #92631e; }
@@ -884,7 +888,7 @@ button.secondary { background: #e3f2f0; }
 .password-field { display: block; position: relative; margin-top: 8px; }
 .password-field input { display: block; width: 100%; margin: 0; padding-right: 48px; }
 .password-field button { position: absolute; right: 4px; top: 0; bottom: 0; margin: auto 0; height: 40px; width: 40px; padding: 0; background: none; color: var(--muted); }
-#toggle-password:not(.showing) .slash { display: none; }
+#toggle-password.showing .slash { display: none; }
 dialog { position: fixed; inset: 0; margin: auto; width: min(340px, calc(100% - 32px)); height: fit-content; border: 1px solid var(--line); border-radius: 16px; padding: 24px; text-align: center; }
 dialog form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 0; }
 #auth-title { font-size: clamp(18px, 5.4vw, 28px); white-space: nowrap; }
@@ -897,4 +901,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   h1, .setup-card h1, .auth-card h1 { font-size: 26px; }
   .panel, .metric { padding: 16px; }
   .summary-grid { grid-template-columns: 1fr; }
+}
+.badge.down { background: #b42318; color: #fff; }
+@media (max-width: 760px) {
+  header { flex-wrap: nowrap; justify-content: space-between; gap: 4px; }
+  .brand { display: flex; align-items: center; flex: none; white-space: nowrap; gap: 4px; font-size: clamp(9px, 3.2vw, 17px); }
+  .brand-logo { flex: none; width: clamp(24px, 8vw, 36px); height: clamp(24px, 8vw, 36px); margin: 0; }
+  .header-meta { display: flex; flex-wrap: nowrap; flex: 0 1 auto; min-width: 0; justify-content: flex-end; align-items: center; gap: 3px; }
+  .header-meta #clock { display: none; }
+  .header-meta .badge, .header-meta button, .header-meta button.sign-out, .header-meta select { white-space: nowrap; min-height: 32px; margin: 0; padding: 4px clamp(3px, 1.4vw, 8px); font-size: clamp(8px, 2.5vw, 12px); }
+  .header-meta .badge { display: inline-flex; align-items: center; }
+  .header-meta select { min-width: 0; max-width: 18vw; }
 }
